@@ -1,0 +1,32 @@
+name: CI - Backend (.NET)
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/ci-backend.yml'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'backend/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore backend/EFCP.sln
+
+      - name: Build solution
+        run: dotnet build backend/EFCP.sln --no-restore -c Release
+
+      - name: Run all unit & integration tests
+        run: dotnet test backend/EFCP.sln --no-build -c Release --verbosity normal

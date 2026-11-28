@@ -1,0 +1,35 @@
+{
+  "exchanges": [
+    {
+      "name": "efcp.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false
+    },
+    {
+      "name": "efcp.events.dlx",
+      "vhost": "/",
+      "type": "fanout",
+      "durable": true,
+      "auto_delete": false
+    }
+  ],
+  "queues": [
+    {
+      "name": "efcp.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false
+    }
+  ],
+  "bindings": [
+    {
+      "source": "efcp.events.dlx",
+      "vhost": "/",
+      "destination": "efcp.events.dlq",
+      "destination_type": "queue",
+      "routing_key": ""
+    }
+  ]
+}

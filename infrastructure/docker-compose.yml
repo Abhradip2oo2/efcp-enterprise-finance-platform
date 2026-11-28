@@ -1,0 +1,138 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: efcp-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-YourStrong!SaPassword2026}
+      MSSQL_PID: Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql-tools:latest
+    container_name: efcp-sqlserver-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./database/init-databases.sql:/init-databases.sql:ro
+    entrypoint: >
+      /bin/bash -c "/opt/mssql-tools/bin/sqlcmd -S sqlserver -U sa -P '${MSSQL_SA_PASSWORD:-YourStrong!SaPassword2026}' -i /init-databases.sql && echo 'EFCP databases initialized.'"
+    restart: "no"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: efcp-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-efcp_mq}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-DevRabbit@2026!}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: efcp-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf", "--requirepass", "${REDIS_PASSWORD:-DevRedis@2026!}"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-DevRedis@2026!}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: efcp-azurite
+    command: "azurite-blob --blobHost 0.0.0.0 --blobPort 10000"
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite_data:/data
+
+  identity-api:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/IdentityCompliance.Dockerfile
+    container_name: efcp-identity-api
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__IdentityDb: "Server=sqlserver,1433;Database=EFCP_IdentityDb;User Id=efcp_identity_user;Password=${IDENTITY_DB_PASSWORD:-DevIdentity@2026!};TrustServerCertificate=True;Encrypt=False"
+      RabbitMq__Enabled: "true"
+      RabbitMq__HostName: "rabbitmq"
+      RabbitMq__UserName: ${RABBITMQ_DEFAULT_USER:-efcp_mq}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS:-DevRabbit@2026!}
+      Jwt__AllowEphemeralKey: "true"
+    ports:
+      - "5101:8080"
+
+  finance-api:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/FinanceInvoice.Dockerfile
+    container_name: efcp-finance-api
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__FinanceDb: "Server=sqlserver,1433;Database=EFCP_FinanceDb;User Id=efcp_finance_user;Password=${FINANCE_DB_PASSWORD:-DevFinance@2026!};TrustServerCertificate=True;Encrypt=False"
+      ConnectionStrings__Redis: "redis:6379,password=${REDIS_PASSWORD:-DevRedis@2026!}"
+      ConnectionStrings__BlobStorage: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;"
+      RabbitMq__Enabled: "true"
+      RabbitMq__HostName: "rabbitmq"
+      RabbitMq__UserName: ${RABBITMQ_DEFAULT_USER:-efcp_mq}
+      RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS:-DevRabbit@2026!}
+      Jwt__JwksUri: "http://identity-api:8080/.well-known/jwks.json"
+      IdentityService__BaseUrl: "http://identity-api:8080"
+    ports:
+      - "5102:8080"
+
+  efcp-web:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/Frontend.Dockerfile
+    container_name: efcp-web
+    depends_on:
+      - identity-api
+      - finance-api
+    ports:
+      - "5173:80"
+
+volumes:
+  sqlserver_data:
+  rabbitmq_data:
+  redis_data:
+  azurite_data:

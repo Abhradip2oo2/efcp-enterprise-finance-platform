@@ -1,0 +1,45 @@
+name: CD - Build & Push Containers to Azure
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        run: az acr login --name ${{ vars.AZURE_ACR_NAME }}
+
+      - name: Build & Push Microservices + Web
+        run: |
+          TAG=${{ github.sha }}
+          ACR=${{ vars.AZURE_ACR_NAME }}.azurecr.io
+          docker build -f infrastructure/docker/IdentityCompliance.Dockerfile -t $ACR/efcp-identity:$TAG .
+          docker build -f infrastructure/docker/FinanceInvoice.Dockerfile -t $ACR/efcp-finance:$TAG .
+          docker build -f infrastructure/docker/Frontend.Dockerfile -t $ACR/efcp-web:$TAG .
+          docker push $ACR/efcp-identity:$TAG
+          docker push $ACR/efcp-finance:$TAG
+          docker push $ACR/efcp-web:$TAG
+
+      - name: Update Azure Container Apps
+        run: |
+          TAG=${{ github.sha }}
+          ACR=${{ vars.AZURE_ACR_NAME }}.azurecr.io
+          az containerapp update -n efcp-identity-api -g ${{ vars.AZURE_RG }} --image $ACR/efcp-identity:$TAG
+          az containerapp update -n efcp-finance-api -g ${{ vars.AZURE_RG }} --image $ACR/efcp-finance:$TAG
+          az containerapp update -n efcp-web -g ${{ vars.AZURE_RG }} --image $ACR/efcp-web:$TAG
