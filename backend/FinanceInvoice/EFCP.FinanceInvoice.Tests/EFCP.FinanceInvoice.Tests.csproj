@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>EFCP.FinanceInvoice.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EFCP.FinanceInvoice.API\EFCP.FinanceInvoice.API.csproj" />
+    <ProjectReference Include="..\EFCP.FinanceInvoice.Application\EFCP.FinanceInvoice.Application.csproj" />
+    <ProjectReference Include="..\EFCP.FinanceInvoice.Domain\EFCP.FinanceInvoice.Domain.csproj" />
+    <ProjectReference Include="..\EFCP.FinanceInvoice.Infrastructure\EFCP.FinanceInvoice.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
