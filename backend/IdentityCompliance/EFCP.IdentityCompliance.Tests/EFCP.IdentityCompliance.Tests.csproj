@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>EFCP.IdentityCompliance.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EFCP.IdentityCompliance.API\EFCP.IdentityCompliance.API.csproj" />
+    <ProjectReference Include="..\EFCP.IdentityCompliance.Application\EFCP.IdentityCompliance.Application.csproj" />
+    <ProjectReference Include="..\EFCP.IdentityCompliance.Domain\EFCP.IdentityCompliance.Domain.csproj" />
+    <ProjectReference Include="..\EFCP.IdentityCompliance.Infrastructure\EFCP.IdentityCompliance.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Moq" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

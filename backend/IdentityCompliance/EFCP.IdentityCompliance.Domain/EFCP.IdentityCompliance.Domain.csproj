@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>EFCP.IdentityCompliance.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>
