@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <!--
+      Local SDK installed on this workstation is .NET 9.0.301.
+      To upgrade the entire solution to .NET 10 LTS once .NET 10 SDK is installed,
+      change TargetFramework to net10.0 and bump Microsoft.* packages in Directory.Packages.props to 10.x.
+    -->
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

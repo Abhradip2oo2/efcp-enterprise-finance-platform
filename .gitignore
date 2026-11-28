@@ -1,0 +1,35 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+
+# .NET
+bin/
+obj/
+TestResults/
+*.trx
+*.coverage
+publish/
+appsettings.Development.local.json
+*.pfx
+*.pem
+*.key
+
+# Node / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+coverage/
+
+# Docker & Env
+.env
+*.env.local
+infrastructure/database/data/
+logs/
