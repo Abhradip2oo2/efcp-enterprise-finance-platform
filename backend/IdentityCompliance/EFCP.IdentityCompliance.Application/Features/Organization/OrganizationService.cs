@@ -32,6 +32,7 @@ public sealed class OrganizationService : IOrganizationService
 {
     private readonly IOrganizationRepository _repository;
     private readonly IPasswordService _passwordService;
+    private readonly IEmailSender _emailSender;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUserService _currentUser;
     private readonly IDateTimeProvider _dateTime;
@@ -40,6 +41,7 @@ public sealed class OrganizationService : IOrganizationService
     public OrganizationService(
         IOrganizationRepository repository,
         IPasswordService passwordService,
+        IEmailSender emailSender,
         ITenantContext tenantContext,
         ICurrentUserService currentUser,
         IDateTimeProvider dateTime,
@@ -47,6 +49,7 @@ public sealed class OrganizationService : IOrganizationService
     {
         _repository = repository;
         _passwordService = passwordService;
+        _emailSender = emailSender;
         _tenantContext = tenantContext;
         _currentUser = currentUser;
         _dateTime = dateTime;
@@ -195,8 +198,25 @@ public sealed class OrganizationService : IOrganizationService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return await _repository.GetUserDtoByIdAsync(user.Id, cancellationToken)
+        var emailSent = false;
+        var tenant = await _repository.GetCurrentTenantAsync(tenantId, cancellationToken);
+        if (tenant is not null)
+        {
+            try
+            {
+                await _emailSender.SendUserInvitationAsync(user.Email, user.FullName, tenant.Name, tenant.Slug, roleNames, cancellationToken);
+                emailSent = true;
+            }
+            catch
+            {
+                // Email delivery failures do not roll back user provisioning
+                emailSent = false;
+            }
+        }
+
+        var dto = await _repository.GetUserDtoByIdAsync(user.Id, cancellationToken)
             ?? throw new InvalidOperationException("Created user could not be loaded.");
+        return dto with { InvitationEmailSent = emailSent };
     }
 
     public async Task<UserDto> UpdateUserAsync(

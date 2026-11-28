@@ -53,6 +53,7 @@ export interface UserItem {
   isActive: boolean;
   lastLoginAtUtc: string | null;
   roles: string[];
+  invitationEmailSent?: boolean;
 }
 
 export interface RoleItem {

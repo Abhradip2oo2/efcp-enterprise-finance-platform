@@ -82,7 +82,8 @@ public sealed class OrganizationRepository : IOrganizationRepository
                 u.Department != null ? u.Department.Name : null,
                 u.IsActive,
                 u.LastLoginAtUtc,
-                u.UserRoles.Select(ur => ur.Role!.Name).ToArray()))
+                u.UserRoles.Select(ur => ur.Role!.Name).ToArray(),
+                false))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<UserDto>(items, page, pageSize, total);
@@ -106,7 +107,8 @@ public sealed class OrganizationRepository : IOrganizationRepository
                 u.Department != null ? u.Department.Name : null,
                 u.IsActive,
                 u.LastLoginAtUtc,
-                u.UserRoles.Select(ur => ur.Role!.Name).ToArray()))
+                u.UserRoles.Select(ur => ur.Role!.Name).ToArray(),
+                false))
             .FirstOrDefaultAsync(cancellationToken);
 
     public Task<bool> UserExistsByEmailAsync(string normalizedEmail, CancellationToken cancellationToken) =>

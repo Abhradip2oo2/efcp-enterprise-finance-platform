@@ -3,6 +3,7 @@ using EFCP.IdentityCompliance.Application.Features.Auth;
 using EFCP.IdentityCompliance.Application.Features.Compliance;
 using EFCP.IdentityCompliance.Application.Features.Organization;
 using EFCP.IdentityCompliance.Application.Features.Subscriptions;
+using EFCP.IdentityCompliance.Infrastructure.Email;
 using EFCP.IdentityCompliance.Infrastructure.Messaging;
 using EFCP.IdentityCompliance.Infrastructure.MultiTenancy;
 using EFCP.IdentityCompliance.Infrastructure.Persistence;
@@ -43,10 +44,26 @@ public static class DependencyInjection
             if (!string.IsNullOrWhiteSpace(section["Password"])) opts.Password = section["Password"]!;
         });
 
+        services.Configure<EmailOptions>(opts =>
+        {
+            var section = configuration.GetSection(EmailOptions.SectionName);
+            if (!string.IsNullOrWhiteSpace(section["Mode"])) opts.Mode = section["Mode"]!;
+            if (!string.IsNullOrWhiteSpace(section["SmtpHost"])) opts.SmtpHost = section["SmtpHost"]!;
+            if (int.TryParse(section["SmtpPort"], out var port)) opts.SmtpPort = port;
+            if (bool.TryParse(section["UseSsl"], out var ssl)) opts.UseSsl = ssl;
+            opts.Username = section["Username"];
+            opts.Password = section["Password"];
+            if (!string.IsNullOrWhiteSpace(section["FromAddress"])) opts.FromAddress = section["FromAddress"]!;
+            if (!string.IsNullOrWhiteSpace(section["FromName"])) opts.FromName = section["FromName"]!;
+            if (!string.IsNullOrWhiteSpace(section["PickupDirectoryPath"])) opts.PickupDirectoryPath = section["PickupDirectoryPath"]!;
+            if (!string.IsNullOrWhiteSpace(section["FrontendBaseUrl"])) opts.FrontendBaseUrl = section["FrontendBaseUrl"]!;
+        });
+
         services.AddSingleton<RsaKeyProvider>();
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IPasswordService, PasswordService>();
         services.AddSingleton<IJwtTokenService, JwtTokenService>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
 
         services.AddScoped<ITenantContext, TenantContext>();
         services.AddScoped<IAuthRepository, AuthRepository>();

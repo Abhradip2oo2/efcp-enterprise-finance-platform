@@ -104,6 +104,8 @@ export function UsersPage() {
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('StrongPass@2026');
   const [role, setRole] = useState('Employee');
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ['users'],
@@ -112,12 +114,27 @@ export function UsersPage() {
 
   const createUser = useMutation({
     mutationFn: async () => {
-      await identityClient.post('/users', { email, fullName, password, departmentId: null, roles: [role] });
+      const res = await identityClient.post<UserItem>('/users', { email, fullName, password, departmentId: null, roles: [role] });
+      return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
+      setInviteError(null);
+      setInviteMessage(
+        created.invitationEmailSent
+          ? `User ${created.email} created and invitation email dispatched.`
+          : `User ${created.email} created (email delivery skipped or unavailable).`
+      );
       setEmail('');
       setFullName('');
       qc.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err: unknown) => {
+      setInviteMessage(null);
+      const axiosErr = err as { response?: { data?: { detail?: string; errors?: Record<string, string[]> } } };
+      const fieldErr = axiosErr.response?.data?.errors
+        ? Object.values(axiosErr.response.data.errors).flat().join(' ')
+        : null;
+      setInviteError(fieldErr || axiosErr.response?.data?.detail || 'Could not invite user.');
     }
   });
 
@@ -130,6 +147,13 @@ export function UsersPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">User Management</h1>
+
+      {inviteMessage && (
+        <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-800">{inviteMessage}</div>
+      )}
+      {inviteError && (
+        <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-sm text-rose-700">{inviteError}</div>
+      )}
 
       <form
         onSubmit={(e) => { e.preventDefault(); createUser.mutate(); }}

@@ -71,6 +71,13 @@ services:
     volumes:
       - azurite_data:/data
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: efcp-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   identity-api:
     build:
       context: ..
@@ -91,6 +98,11 @@ services:
       RabbitMq__UserName: ${RABBITMQ_DEFAULT_USER:-efcp_mq}
       RabbitMq__Password: ${RABBITMQ_DEFAULT_PASS:-DevRabbit@2026!}
       Jwt__AllowEphemeralKey: "true"
+      Email__Mode: "Smtp"
+      Email__SmtpHost: "mailpit"
+      Email__SmtpPort: "1025"
+      Email__UseSsl: "false"
+      Email__FrontendBaseUrl: "http://localhost:5173"
     ports:
       - "5101:8080"
 

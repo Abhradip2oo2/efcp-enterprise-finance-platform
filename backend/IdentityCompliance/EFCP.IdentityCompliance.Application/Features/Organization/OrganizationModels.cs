@@ -38,7 +38,8 @@ public sealed record UserDto(
     string? DepartmentName,
     bool IsActive,
     DateTime? LastLoginAtUtc,
-    IReadOnlyCollection<string> Roles);
+    IReadOnlyCollection<string> Roles,
+    bool InvitationEmailSent = false);
 
 public sealed record CreateUserRequest(
     string Email,
