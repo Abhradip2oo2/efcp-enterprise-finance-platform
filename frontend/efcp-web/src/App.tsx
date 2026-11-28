@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { extractApiErrorMessage } from './api/errorUtils';
 import { AuthProvider } from './auth/AuthContext';
 import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { ToastProvider, notifyToast } from './components/ToastContext';
 import { ForgotPasswordPage, LoginPage, RegisterOrganizationPage, ResetPasswordPage } from './pages/auth/AuthPages';
 import { AuditLogsPage, NotificationsPage, SubscriptionsPage } from './pages/compliance/CompliancePages';
 import { ApprovalHistoryPage, ApprovalInboxPage } from './pages/finance/ApprovalPages';
@@ -13,6 +15,11 @@ import { VendorDetailPage, VendorsPage } from './pages/finance/VendorsPages';
 import { DepartmentsPage, OrganizationDashboardPage, RolesPage, TenantSettingsPage, UsersPage } from './pages/org/OrganizationPages';
 
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error) => {
+      notifyToast.error(extractApiErrorMessage(error));
+    }
+  }),
   defaultOptions: {
     queries: {
       staleTime: 15_000,
@@ -82,11 +89,13 @@ export function AppRoutes() {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter>
-          <AppRoutes />
-        </BrowserRouter>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

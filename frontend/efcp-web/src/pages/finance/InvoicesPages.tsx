@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { financeClient } from '../../api/financeClient';
+import { extractApiErrorMessage } from '../../api/errorUtils';
 import { useAuth } from '../../auth/AuthContext';
 import { StatusBadge } from '../../components/StatusBadge';
-import type { DocumentItem, InvoiceDetail, InvoiceSummary, PagedResult, Vendor } from '../../types/api';
+import { useToast } from '../../components/ToastContext';
+import type { ApprovalStepDto, DocumentItem, InvoiceDetail, InvoiceSummary, PagedResult, Vendor } from '../../types/api';
 
 export function InvoicesPage() {
   const { hasPermission } = useAuth();
@@ -69,6 +71,7 @@ export function InvoicesPage() {
 
 export function CreateInvoicePage() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [vendorId, setVendorId] = useState('');
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [invoiceDate, setInvoiceDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -105,8 +108,11 @@ export function CreateInvoicePage() {
       );
       return res.data;
     },
-    onSuccess: (created) => navigate(`/invoices/${created.id}`),
-    onError: () => setError('Could not create invoice. Verify vendor and unique invoice number.')
+    onSuccess: (created) => {
+      toast.success(`Draft invoice ${created.invoiceNumber} created.`);
+      navigate(`/invoices/${created.id}`);
+    },
+    onError: (err) => setError(extractApiErrorMessage(err, 'Could not create invoice.'))
   });
 
   return (
@@ -169,6 +175,7 @@ export function CreateInvoicePage() {
 export function InvoiceDetailPage() {
   const { id } = useParams();
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const qc = useQueryClient();
 
   const { data: invoice } = useQuery({
@@ -182,8 +189,15 @@ export function InvoiceDetailPage() {
   });
 
   const submitInvoice = useMutation({
-    mutationFn: () => financeClient.post(`/invoices/${id}/submit`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['invoice', id] })
+    mutationFn: async () => (await financeClient.post<ApprovalStepDto[]>(`/invoices/${id}/submit`)).data,
+    onSuccess: (steps) => {
+      qc.invalidateQueries({ queryKey: ['invoice', id] });
+      toast.success(
+        steps.length > 0
+          ? `Invoice submitted for approval (${steps.length} approval step${steps.length > 1 ? 's' : ''}).`
+          : 'Invoice submitted and automatically approved.'
+      );
+    }
   });
 
   const recordPayment = useMutation({
@@ -193,7 +207,10 @@ export function InvoiceDetailPage() {
         paymentMethod: 'NEFT',
         paymentReference: `UTR-${Date.now()}`
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['invoice', id] })
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['invoice', id] });
+      toast.success('Payment recorded — invoice marked as Paid.');
+    }
   });
 
   if (!invoice) return <p className="text-sm text-slate-500">Loading invoice...</p>;

@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { financeClient } from '../../api/financeClient';
 import { useAuth } from '../../auth/AuthContext';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import type { PagedResult, Vendor } from '../../types/api';
 
 const vendorSchema = z.object({
@@ -22,6 +23,7 @@ type VendorForm = z.infer<typeof vendorSchema>;
 
 export function VendorsPage() {
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const qc = useQueryClient();
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -42,6 +44,7 @@ export function VendorsPage() {
       reset();
       setShowCreate(false);
       qc.invalidateQueries({ queryKey: ['vendors'] });
+      toast.success('Vendor registered successfully.');
     }
   });
 
@@ -125,6 +128,7 @@ export function VendorsPage() {
 export function VendorDetailPage() {
   const { id } = useParams();
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const qc = useQueryClient();
 
   const { data: vendor } = useQuery({
@@ -134,7 +138,10 @@ export function VendorDetailPage() {
 
   const verify = useMutation({
     mutationFn: (approved: boolean) => financeClient.patch(`/vendors/${id}/verify`, { approved, remarks: approved ? 'Verified by Finance' : 'Rejected' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['vendor', id] })
+    onSuccess: (_, approved) => {
+      qc.invalidateQueries({ queryKey: ['vendor', id] });
+      toast.success(approved ? 'Vendor verified and ready for invoicing.' : 'Vendor verification rejected.');
+    }
   });
 
   if (!vendor) return <p className="text-sm text-slate-500">Loading vendor...</p>;

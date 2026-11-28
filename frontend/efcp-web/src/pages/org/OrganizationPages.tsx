@@ -3,6 +3,7 @@ import { Building2, Shield, Users } from 'lucide-react';
 import { useState } from 'react';
 import { identityClient } from '../../api/identityClient';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import type { Department, PagedResult, RoleItem, TenantSettings, TenantSubscription, UserItem } from '../../types/api';
 
 export function OrganizationDashboardPage() {
@@ -44,6 +45,7 @@ export function OrganizationDashboardPage() {
 }
 
 export function TenantSettingsPage() {
+  const toast = useToast();
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ['tenant', 'current'],
@@ -62,7 +64,10 @@ export function TenantSettingsPage() {
         fiscalYearStartMonth: data?.fiscalYearStartMonth ?? 4
       });
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['tenant', 'current'] })
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tenant', 'current'] });
+      toast.success('Tenant settings saved.');
+    }
   });
 
   return (
@@ -99,6 +104,7 @@ export function TenantSettingsPage() {
 }
 
 export function UsersPage() {
+  const toast = useToast();
   const qc = useQueryClient();
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
@@ -119,11 +125,11 @@ export function UsersPage() {
     },
     onSuccess: (created) => {
       setInviteError(null);
-      setInviteMessage(
-        created.invitationEmailSent
-          ? `User ${created.email} created and invitation email dispatched.`
-          : `User ${created.email} created (email delivery skipped or unavailable).`
-      );
+      const msg = created.invitationEmailSent
+        ? `User ${created.email} created and invitation email dispatched.`
+        : `User ${created.email} created (email delivery skipped or unavailable).`;
+      setInviteMessage(msg);
+      toast.success(msg);
       setEmail('');
       setFullName('');
       qc.invalidateQueries({ queryKey: ['users'] });
@@ -141,7 +147,10 @@ export function UsersPage() {
   const toggleStatus = useMutation({
     mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) =>
       identityClient.patch(`/users/${id}/status`, { isActive }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] })
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['users'] });
+      toast.success(vars.isActive ? 'User activated.' : 'User deactivated.');
+    }
   });
 
   return (
@@ -236,6 +245,7 @@ export function RolesPage() {
 }
 
 export function DepartmentsPage() {
+  const toast = useToast();
   const qc = useQueryClient();
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
@@ -251,6 +261,7 @@ export function DepartmentsPage() {
       setName('');
       setCode('');
       qc.invalidateQueries({ queryKey: ['departments'] });
+      toast.success('Department created.');
     }
   });
 

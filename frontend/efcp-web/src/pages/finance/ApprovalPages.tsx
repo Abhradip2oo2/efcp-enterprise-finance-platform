@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { financeClient } from '../../api/financeClient';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import type { ApprovalHistoryItem, ApprovalStepDto, PagedResult } from '../../types/api';
 
 export function ApprovalInboxPage() {
+  const toast = useToast();
   const qc = useQueryClient();
   const [comment, setComment] = useState('');
 
@@ -17,9 +19,16 @@ export function ApprovalInboxPage() {
   const act = useMutation({
     mutationFn: async ({ stepId, action }: { stepId: string; action: 'approve' | 'reject' | 'request-changes' }) =>
       financeClient.post(`/approvals/steps/${stepId}/${action}`, { comment: comment || (action === 'approve' ? 'Approved' : 'Needs review') }),
-    onSuccess: () => {
+    onSuccess: (_, vars) => {
       setComment('');
       qc.invalidateQueries({ queryKey: ['approvals'] });
+      const msg =
+        vars.action === 'approve'
+          ? 'Approval step approved.'
+          : vars.action === 'reject'
+            ? 'Invoice rejected.'
+            : 'Changes requested from submitter.';
+      toast.success(msg);
     }
   });
 

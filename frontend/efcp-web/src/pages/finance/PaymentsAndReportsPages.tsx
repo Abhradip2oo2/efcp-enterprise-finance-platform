@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { financeClient } from '../../api/financeClient';
+import { extractApiErrorMessage } from '../../api/errorUtils';
 import { useAuth } from '../../auth/AuthContext';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import type { FinancialSummaryReport, GstSummaryRow, PagedResult, PaymentItem } from '../../types/api';
 
 export function PaymentsPage() {
@@ -44,6 +46,7 @@ export function PaymentsPage() {
 
 export function ReportsPage() {
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const { data: summary } = useQuery({
     queryKey: ['reports', 'summary'],
     queryFn: async () => (await financeClient.get<FinancialSummaryReport>('/reports/summary')).data
@@ -54,13 +57,18 @@ export function ReportsPage() {
   });
 
   const downloadExport = async (format: 'xlsx' | 'pdf') => {
-    const res = await financeClient.get<Blob>(`/reports/export?format=${format}`, { responseType: 'blob' });
-    const url = URL.createObjectURL(res.data);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `efcp-report.${format}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const res = await financeClient.get<Blob>(`/reports/export?format=${format}`, { responseType: 'blob' });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `efcp-report.${format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Exported ${format.toUpperCase()} report.`);
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, `Failed to export ${format.toUpperCase()} report.`));
+    }
   };
 
   return (

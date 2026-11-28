@@ -1,20 +1,29 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppRoutes } from './App';
+import { extractApiErrorMessage } from './api/errorUtils';
 import { setStoredSession } from './api/httpSetup';
 import { AuthProvider } from './auth/AuthContext';
+import { ToastProvider, notifyToast } from './components/ToastContext';
 
 function renderWithRouter(initialRoute: string) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = new QueryClient({
+    mutationCache: new MutationCache({
+      onError: (err) => notifyToast.error(extractApiErrorMessage(err))
+    }),
+    defaultOptions: { queries: { retry: false } }
+  });
   return render(
     <QueryClientProvider client={qc}>
-      <AuthProvider>
-        <MemoryRouter initialEntries={[initialRoute]}>
-          <AppRoutes />
-        </MemoryRouter>
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={[initialRoute]}>
+            <AppRoutes />
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
@@ -81,5 +90,26 @@ describe('EFCP Frontend', () => {
     renderWithRouter('/compliance/audit-logs');
     expect(await screen.findByText(/Access Denied/i)).toBeInTheDocument();
     expect(screen.getByText(/audit\.read/i)).toBeInTheDocument();
+  });
+
+  it('extracts backend ProblemDetails messages and displays toast alerts', async () => {
+    render(
+      <ToastProvider>
+        <div>App</div>
+      </ToastProvider>
+    );
+
+    const msg = extractApiErrorMessage({
+      response: {
+        status: 422,
+        data: { detail: 'Vendor must be active and verified before submitting an invoice.' }
+      }
+    });
+    expect(msg).toBe('Vendor must be active and verified before submitting an invoice.');
+
+    notifyToast.error(msg);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Vendor must be active and verified before submitting an invoice.'
+    );
   });
 });

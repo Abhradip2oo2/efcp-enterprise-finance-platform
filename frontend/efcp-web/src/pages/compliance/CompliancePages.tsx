@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { identityClient } from '../../api/identityClient';
 import { StatusBadge } from '../../components/StatusBadge';
+import { useToast } from '../../components/ToastContext';
 import type { AuditLogItem, NotificationItem, PagedResult, SubscriptionPlan, TenantSubscription } from '../../types/api';
 
 export function AuditLogsPage() {
@@ -92,6 +93,7 @@ export function NotificationsPage() {
 }
 
 export function SubscriptionsPage() {
+  const toast = useToast();
   const qc = useQueryClient();
   const { data: current } = useQuery({
     queryKey: ['subscription', 'current'],
@@ -104,7 +106,10 @@ export function SubscriptionsPage() {
 
   const upgrade = useMutation({
     mutationFn: (planCode: string) => identityClient.put('/subscriptions/current', { planCode }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['subscription', 'current'] })
+    onSuccess: (_, planCode) => {
+      qc.invalidateQueries({ queryKey: ['subscription', 'current'] });
+      toast.success(`Subscription plan switched to ${planCode}.`);
+    }
   });
 
   return (
